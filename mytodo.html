@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Daily Disciplinarian | Smart To-Do System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        :root {
+            --bg-body: #f4f7fc;
+            --card-bg: #ffffff;
+            --text-primary: #1e2a3e;
+            --text-secondary: #4a627a;
+            --border-light: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-dark: #2563eb;
+            --success: #10b981;
+            --success-dark: #059669;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --glass-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            --card-radius: 1.25rem;
+        }
+
+        body.dark {
+            --bg-body: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-light: #334155;
+            --glass-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            background: var(--bg-body);
+            color: var(--text-primary);
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        /* header & top bar */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            gap: 1rem;
+        }
+
+        .title-section h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .title-section p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .actions-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .progress-card {
+            background: var(--card-bg);
+            border-radius: 2rem;
+            padding: 0.5rem 1.2rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid var(--border-light);
+        }
+
+        .dark-toggle {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 3rem;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-primary);
+        }
+
+        /* add task form */
+        .add-task-panel {
+            background: var(--card-bg);
+            border-radius: var(--card-radius);
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--glass-shadow);
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            background: var(--bg-body);
+            border: 1px solid var(--border-light);
+            border-radius: 1rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border: none;
+            padding: 0.7rem 1.6rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-dark);
+            transform: scale(0.98);
+        }
+
+        /* tasks grid */
+        .tasks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 1.3rem;
+        }
+
+        .task-card {
+            background: var(--card-bg);
+            border-radius: var(--card-radius);
+            padding: 1.2rem 1.2rem;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--glass-shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: fadeSlideUp 0.2s ease;
+        }
+
+        .task-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.15);
+        }
+
+        .due-highlight {
+            border-left: 5px solid var(--warning);
+            background: linear-gradient(90deg, rgba(245,158,11,0.05), transparent);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.7rem;
+        }
+
+        .task-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            word-break: break-word;
+        }
+
+        .task-time {
+            background: var(--bg-body);
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: monospace;
+            color: var(--accent);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.8rem;
+            border-radius: 2rem;
+            background: var(--bg-body);
+            width: fit-content;
+        }
+
+        .status-done {
+            color: var(--success);
+        }
+        .status-pending {
+            color: var(--warning);
+        }
+
+        .reason-icon {
+            cursor: help;
+            font-size: 0.7rem;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 18px;
+            margin-left: 6px;
+        }
+
+        .task-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 1rem;
+            justify-content: flex-end;
+            border-top: 1px solid var(--border-light);
+            padding-top: 0.9rem;
+        }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 0.4rem 0.9rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-secondary);
+            background: var(--bg-body);
+        }
+
+        .btn-done {
+            color: var(--success);
+            background: rgba(16,185,129,0.1);
+        }
+        .btn-notdone {
+            color: var(--danger);
+            background: rgba(239,68,68,0.08);
+        }
+        .btn-edit {
+            color: var(--accent);
+        }
+        .btn-delete {
+            color: var(--danger);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            background: var(--card-bg);
+            border-radius: var(--card-radius);
+            color: var(--text-secondary);
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 1rem;
+            }
+            .tasks-grid {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="top-bar">
+        <div class="title-section">
+            <h1>⚡ Daily Disciplinarian</h1>
+            <p>Repeat daily · No excuses · Track your consistency</p>
+        </div>
+        <div class="actions-header">
+            <div class="progress-card" id="progressSummary">📊 0/0 completed</div>
+            <button class="dark-toggle" id="darkModeToggle">🌙 Dark Mode</button>
+        </div>
+    </div>
+
+    <!-- Add Task Section -->
+    <div class="add-task-panel">
+        <div class="form-row">
+            <div class="input-group">
+                <label>📌 Task Name</label>
+                <input type="text" id="taskNameInput" placeholder="e.g., Morning workout" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>⏰ Time (24h)</label>
+                <input type="time" id="taskTimeInput" value="09:00">
+            </div>
+            <button class="btn-primary" id="addTaskBtn">+ Add Daily Task</button>
+        </div>
+    </div>
+
+    <!-- Tasks List Container -->
+    <div id="tasksContainer" class="tasks-grid"></div>
+    <div id="emptyMessage" class="empty-state" style="display: none;">✨ No tasks yet. Add your first daily ritual!</div>
+</div>
+<footer>✔️ Tasks reset every midnight · Reminders trigger at exact time · Reason required to skip</footer>
+
+<script>
+    // ---------- DOM Elements ----------
+    const tasksContainer = document.getElementById('tasksContainer');
+    const emptyMessage = document.getElementById('emptyMessage');
+    const addBtn = document.getElementById('addTaskBtn');
+    const taskNameInput = document.getElementById('taskNameInput');
+    const taskTimeInput = document.getElementById('taskTimeInput');
+    const progressSpan = document.getElementById('progressSummary');
+    const darkToggle = document.getElementById('darkModeToggle');
+
+    // ---------- Data ----------
+    let tasks = [];           // each task: { id, name, time, completedDate, pendingReason }
+    let lastResetDate = null; // YYYY-MM-DD
+    let reminderTracker = new Map(); // taskId_lastMinute => avoid spamming
+
+    // ---------- Helpers ----------
+    function getTodayStr() {
+        const today = new Date();
+        return today.toISOString().slice(0,10);
+    }
+
+    // Daily reset: set completedDate=null, pendingReason=null for ALL tasks
+    function performDailyResetIfNeeded() {
+        const today = getTodayStr();
+        if (lastResetDate !== today) {
+            // reset every task status for the new day
+            tasks.forEach(task => {
+                task.completedDate = null;
+                task.pendingReason = null;
+            });
+            lastResetDate = today;
+            saveToLocalStorage();
+            renderTasks();
+            updateProgress();
+        }
+    }
+
+    // update progress (completed tasks today)
+    function updateProgress() {
+        const today = getTodayStr();
+        const completedCount = tasks.filter(t => t.completedDate === today).length;
+        const total = tasks.length;
+        if (total === 0) {
+            progressSpan.innerText = `📊 0/0 completed`;
+        } else {
+            progressSpan.innerText = `📊 ${completedCount}/${total} completed (${Math.round((completedCount/total)*100)}%)`;
+        }
+    }
+
+    // Save tasks + lastResetDate to localStorage
+    function saveToLocalStorage() {
+        localStorage.setItem('daily_tasks', JSON.stringify(tasks));
+        localStorage.setItem('last_reset_date', lastResetDate);
+    }
+
+    // Load from localStorage
+    function loadFromStorage() {
+        const storedTasks = localStorage.getItem('daily_tasks');
+        const storedReset = localStorage.getItem('last_reset_date');
+        if (storedTasks) {
+            tasks = JSON.parse(storedTasks);
+        } else {
+            // demo sample tasks
+            tasks = [
+                { id: Date.now()+1, name: "Morning Meditation", time: "07:30", completedDate: null, pendingReason: null },
+                { id: Date.now()+2, name: "Read 30 mins", time: "18:00", completedDate: null, pendingReason: null },
+                { id: Date.now()+3, name: "Hydrate & Stretch", time: "14:15", completedDate: null, pendingReason: null }
+            ];
+        }
+        if (storedReset) {
+            lastResetDate = storedReset;
+        } else {
+            lastResetDate = getTodayStr();
+        }
+        // edge: ensure each task has pendingReason field (migration)
+        tasks.forEach(t => {
+            if (t.pendingReason === undefined) t.pendingReason = null;
+            if (t.completedDate === undefined) t.completedDate = null;
+        });
+    }
+
+    // render task cards
+    function renderTasks() {
+        const today = getTodayStr();
+        const currentTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        
+        if (tasks.length === 0) {
+            tasksContainer.innerHTML = '';
+            emptyMessage.style.display = 'block';
+            return;
+        }
+        emptyMessage.style.display = 'none';
+        
+        let html = '';
+        tasks.forEach(task => {
+            const isDoneToday = (task.completedDate === today);
+            const status = isDoneToday ? '✅ Done' : '⏳ Pending';
+            const statusClass = isDoneToday ? 'status-done' : 'status-pending';
+            const hasReason = (!isDoneToday && task.pendingReason && task.pendingReason.trim() !== '');
+            const dueNow = (task.time === currentTimeStr && !isDoneToday);
+            
+            let cardClasses = 'task-card';
+            if (dueNow) cardClasses += ' due-highlight';
+            
+            // Reason tooltip
+            let reasonBadge = '';
+            if (hasReason) {
+                reasonBadge = `<span class="reason-icon" title="Reason: ${escapeHtml(task.pendingReason)}">ⓘ</span>`;
+            }
+            
+            html += `
+                <div class="${cardClasses}" data-id="${task.id}">
+                    <div class="task-header">
+                        <div class="task-name">${escapeHtml(task.name)} ${reasonBadge}</div>
+                        <div class="task-time">🕒 ${task.time}</div>
+                    </div>
+                    <div class="status-badge ${statusClass}">
+                        ${status}
+                    </div>
+                    <div class="task-actions">
+                        ${!isDoneToday ? `<button class="btn-icon btn-done" data-action="done" data-id="${task.id}">✔️ Done</button>` : `<button class="btn-icon" disabled style="opacity:0.6;" title="Already completed today">✔️ Completed</button>`}
+                        <button class="btn-icon btn-notdone" data-action="notdone" data-id="${task.id}" ${isDoneToday ? 'disabled' : ''}>❌ Not Done</button>
+                        <button class="btn-icon btn-edit" data-action="edit" data-id="${task.id}">✏️ Edit</button>
+                        <button class="btn-icon btn-delete" data-action="delete" data-id="${task.id}">🗑️ Delete</button>
+                    </div>
+                </div>
+            `;
+        });
+        tasksContainer.innerHTML = html;
+        updateProgress();
+        attachTaskEventListeners();
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+    
+    // Attach dynamic listeners to card buttons
+    function attachTaskEventListeners() {
+        document.querySelectorAll('.task-card').forEach(card => {
+            const id = parseInt(card.dataset.id);
+            const doneBtn = card.querySelector('[data-action="done"]');
+            const notDoneBtn = card.querySelector('[data-action="notdone"]');
+            const editBtn = card.querySelector('[data-action="edit"]');
+            const deleteBtn = card.querySelector('[data-action="delete"]');
+            
+            if (doneBtn) doneBtn.onclick = (e) => { e.stopPropagation(); markTaskDone(id); };
+            if (notDoneBtn) notDoneBtn.onclick = (e) => { e.stopPropagation(); markTaskNotDone(id); };
+            if (editBtn) editBtn.onclick = (e) => { e.stopPropagation(); editTask(id); };
+            if (deleteBtn) deleteBtn.onclick = (e) => { e.stopPropagation(); deleteTask(id); };
+        });
+    }
+    
+    // MARK DONE
+    function markTaskDone(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const today = getTodayStr();
+        task.completedDate = today;
+        task.pendingReason = null;   // clear any previous skip reason
+        saveToLocalStorage();
+        renderTasks();
+        // optional extra: if reminder for today, silence
+    }
+    
+    // MARK NOT DONE (with compulsory reason)
+    function markTaskNotDone(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const today = getTodayStr();
+        // if already done today, cannot mark not done
+        if (task.completedDate === today) {
+            alert("Task already marked as Done for today. You can edit or wait for tomorrow.");
+            return;
+        }
+        let reason = prompt("❓ Enter reason (compulsory):", "");
+        if (reason === null) return; // cancelled
+        reason = reason.trim();
+        if (reason === "") {
+            alert("Reason is required! Task not marked as incomplete.");
+            return;
+        }
+        // set reason, ensure completedDate is null (pending status)
+        task.completedDate = null;
+        task.pendingReason = reason;
+        saveToLocalStorage();
+        renderTasks();
+    }
+    
+    // EDIT TASK (name or time)
+    function editTask(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const newName = prompt("Edit task name:", task.name);
+        if (newName === null) return;
+        const trimmedName = newName.trim();
+        if (trimmedName === "") {
+            alert("Task name cannot be empty.");
+            return;
+        }
+        const newTime = prompt("Edit time (HH:MM 24h format):", task.time);
+        if (newTime === null) return;
+        const timeRegex = /^([0-1][0-9]|2[0-3]):[0-5][0-9]$/;
+        if (!timeRegex.test(newTime)) {
+            alert("Invalid time format. Use HH:MM (24h). Example: 14:30");
+            return;
+        }
+        task.name = trimmedName;
+        task.time = newTime;
+        // keep same completed state (daily reset will handle tomorrow)
+        saveToLocalStorage();
+        renderTasks();
+    }
+    
+    // DELETE TASK
+    function deleteTask(taskId) {
+        if (confirm("Delete this recurring task permanently?")) {
+            tasks = tasks.filter(t => t.id !== taskId);
+            saveToLocalStorage();
+            renderTasks();
+        }
+    }
+    
+    // ADD NEW TASK
+    function addNewTask() {
+        let taskName = taskNameInput.value.trim();
+        const taskTime = taskTimeInput.value;
+        if (!taskName) {
+            alert("Please enter a task name.");
+            return;
+        }
+        if (!taskTime) {
+            alert("Please select a valid time.");
+            return;
+        }
+        // time validation
+        const timeRegex = /^([0-1][0-9]|2[0-3]):[0-5][0-9]$/;
+        if (!timeRegex.test(taskTime)) {
+            alert("Invalid time format.");
+            return;
+        }
+        const newTask = {
+            id: Date.now(),
+            name: taskName,
+            time: taskTime,
+            completedDate: null,   // fresh pending today
+            pendingReason: null
+        };
+        tasks.push(newTask);
+        taskNameInput.value = '';   // reset field but keep time default
+        saveToLocalStorage();
+        renderTasks();
+    }
+    
+    // ---------- REMINDER SYSTEM (checks every 30 seconds) ----------
+    function requestNotificationPermission() {
+        if ('Notification' in window && Notification.permission !== 'denied' && Notification.permission !== 'granted') {
+            Notification.requestPermission();
+        }
+    }
+    
+    function triggerReminder(task) {
+        const today = getTodayStr();
+        // only remind if pending today (not completed)
+        if (task.completedDate === today) return;
+        const currentMinuteKey = `${new Date().getHours()}:${new Date().getMinutes()}`;
+        const remindKey = `${task.id}_${currentMinuteKey}`;
+        if (reminderTracker.has(remindKey)) return; // already reminded this minute
+        reminderTracker.set(remindKey, true);
+        setTimeout(() => reminderTracker.delete(remindKey), 60000); // clear after 1 min
+        
+        const message = `⏰ Reminder: "${task.name}" at ${task.time}`;
+        // use Notification if allowed
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification("Daily Task Reminder", { body: message, icon: "https://cdn-icons-png.flaticon.com/512/190/190411.png" });
+        } else if ('Notification' in window && Notification.permission !== 'denied') {
+            // fallback alert
+            alert(message);
+        } else {
+            alert(message);
+        }
+        // optional beep-like using Audio? we skip extra, but alert/notification covers requirement.
+        // Also sound can be added via simple web audio? but not mandatory, spec says OR alert.
+    }
+    
+    function checkReminders() {
+        const now = new Date();
+        const currentTimeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        tasks.forEach(task => {
+            if (task.time === currentTimeStr) {
+                triggerReminder(task);
+            }
+        });
+    }
+    
+    // ---------- DAILY RESET WATCH (every minute check date change) ----------
+    function watchDateChangeAndReset() {
+        const today = getTodayStr();
+        if (lastResetDate !== today) {
+            // reset all tasks for new day
+            tasks.forEach(task => {
+                task.completedDate = null;
+                task.pendingReason = null;
+            });
+            lastResetDate = today;
+            saveToLocalStorage();
+            renderTasks();
+            updateProgress();
+            // optional: clear reminder map to avoid stale flags
+            reminderTracker.clear();
+        }
+    }
+    
+    // ---------- HIGHLIGHT DUE TASK (live update every minute) ----------
+    function updateDueHighlight() {
+        const currentTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        const today = getTodayStr();
+        document.querySelectorAll('.task-card').forEach(card => {
+            const id = parseInt(card.dataset.id);
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            const isDueNow = (task.time === currentTimeStr && task.completedDate !== today);
+            if (isDueNow && !card.classList.contains('due-highlight')) {
+                card.classList.add('due-highlight');
+            } else if (!isDueNow && card.classList.contains('due-highlight')) {
+                card.classList.remove('due-highlight');
+            }
+        });
+    }
+    
+    // ---------- LIVE CLOCK (re-render every minute to keep time sensitive UI) ----------
+    let intervalRefresh = null;
+    function startLiveUpdates() {
+        if (intervalRefresh) clearInterval(intervalRefresh);
+        intervalRefresh = setInterval(() => {
+            watchDateChangeAndReset();   // handles midnight resets
+            checkReminders();            // trigger reminders based on time
+            updateDueHighlight();        // visually highlight current due task
+            // Also re-render if needed? statuses change only via user or reset; but due highlight only needs class update.
+            // However to keep "pending" exactly based on date changes we already reset; but not needed to full render each minute.
+            // But ensure progress or completed status visual remains correct. No need full render for performance.
+        }, 30000); // 30 seconds for precise reminder & highlight
+        // additional quick check each minute for highlights
+        setInterval(() => {
+            updateDueHighlight();
+        }, 10000);
+    }
+    
+    // ---------- DARK MODE ----------
+    function initDarkMode() {
+        const savedTheme = localStorage.getItem('darkMode');
+        if (savedTheme === 'enabled') {
+            document.body.classList.add('dark');
+            darkToggle.innerHTML = '☀️ Light Mode';
+        } else {
+            document.body.classList.remove('dark');
+            darkToggle.innerHTML = '🌙 Dark Mode';
+        }
+        darkToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            localStorage.setItem('darkMode', isDark ? 'enabled' : 'disabled');
+            darkToggle.innerHTML = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+        });
+    }
+    
+    // ---------- INITIALIZE ----------
+    function init() {
+        loadFromStorage();
+        // ensure lastResetDate is set
+        const today = getTodayStr();
+        if (!lastResetDate) lastResetDate = today;
+        // run daily reset if needed (based on stored date)
+        performDailyResetIfNeeded();
+        renderTasks();
+        requestNotificationPermission();
+        startLiveUpdates();
+        initDarkMode();
+        addBtn.addEventListener('click', addNewTask);
+        // Enter key in task name field
+        taskNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addNewTask();
+        });
+        // initial due highlight
+        setTimeout(() => updateDueHighlight(), 100);
+        // double-check reminder every minute on exact time
+        setInterval(() => {
+            checkReminders();
+        }, 60000);
+    }
+    
+    init();
+</script>
+</body>
+</html>
